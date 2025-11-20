@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HP Mario Style</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: #8fd3ff;
+        font-family: Arial;
+    }
+
+    #gameCanvas {
+        display: block;
+        background: linear-gradient(#9fd6ff, #78c5ff);
+    }
+
+    .controls {
+        position: fixed;
+        bottom: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 15px;
+    }
+    .btn {
+        width: 55px;
+        height: 55px;
+        border-radius: 12px;
+        border: none;
+        background: #ffffffaa;
+        font-size: 25px;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="controls">
+    <button class="btn" id="left">◀</button>
+    <button class="btn" id="jump">▲</button>
+    <button class="btn" id="right">▶</button>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let groundHeight = 90;
+
+// PLAYER
+let player = {
+    x: 50,
+    y: canvas.height - groundHeight - 120,
+    w: 90,
+    h: 120,
+    speedX: 0,
+    speedY: 0,
+    onGround: false
+};
+
+let gravity = 0.7;
+let friction = 0.9;
+
+// Character Image
+const playerImg = new Image();
+playerImg.src = "https://i.ibb.co.com/S2SD9f1/IMG-20241120-WA0139.jpg";
+
+// OBSTACLES
+let obstacles = [];
+let spawnTimer = 0;
+
+// SCORE
+let score = 0;
+
+// DRAW GROUND
+function drawGround() {
+    ctx.fillStyle = "#6b4422";
+    ctx.fillRect(0, canvas.height - groundHeight, canvas.width, groundHeight);
+}
+
+// SPAWN OBSTACLE
+function spawnObstacle() {
+    let size = 60;
+    obstacles.push({
+        x: canvas.width + 50,
+        y: canvas.height - groundHeight - size,
+        w: size,
+        h: size
+    });
+}
+
+// DRAW OBSTACLES
+function drawObstacles() {
+    ctx.fillStyle = "#ff3d3d";
+    obstacles.forEach(obs => {
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+    });
+}
+
+// UPDATE
+function update() {
+    player.speedY += gravity;
+
+    player.y += player.speedY;
+    player.x += player.speedX;
+
+    if (player.y + player.h >= canvas.height - groundHeight) {
+        player.y = canvas.height - groundHeight - player.h;
+        player.speedY = 0;
+        player.onGround = true;
+    } else {
+        player.onGround = false;
+    }
+
+    player.speedX *= friction;
+
+    // MOVE OBSTACLES
+    obstacles.forEach(obs => {
+        obs.x -= 5;
+    });
+
+    // REMOVE OFF SCREEN
+    obstacles = obstacles.filter(obs => obs.x + obs.w > 0);
+
+    // COLLISION
+    obstacles.forEach(obs => {
+        if (
+            player.x < obs.x + obs.w &&
+            player.x + player.w > obs.x &&
+            player.y < obs.y + obs.h &&
+            player.y + player.h > obs.y
+        ) {
+            alert("Game Over!\nScore: " + score);
+            document.location.reload();
+        }
+    });
+
+    // SPAWN
+    spawnTimer++;
+    if (spawnTimer > 120) {
+        spawnObstacle();
+        spawnTimer = 0;
+    }
+
+    score++;
+}
+
+// DRAW PLAYER
+function drawPlayer() {
+    ctx.drawImage(playerImg, player.x, player.y, player.w, player.h);
+}
+
+// MAIN LOOP
+function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawGround();
+    drawPlayer();
+    drawObstacles();
+    update();
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "25px Arial";
+    ctx.fillText("Score: " + score, 20, 40);
+
+    requestAnimationFrame(loop);
+}
+loop();
+
+// KEYBOARD
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft" || e.key === "a") player.speedX = -5;
+    if (e.key === "ArrowRight" || e.key === "d") player.speedX = 5;
+    if ((e.key === "w" || e.key === "ArrowUp" || e.key === " ") && player.onGround)
+        player.speedY = -15;
+});
+
+// TOUCH CONTROLS
+document.getElementById("left").addEventListener("touchstart", () => {
+    player.speedX = -5;
+});
+document.getElementById("right").addEventListener("touchstart", () => {
+    player.speedX = 5;
+});
+document.getElementById("jump").addEventListener("touchstart", () => {
+    if (player.onGround) player.speedY = -15;
+});
+</script>
+
+</body>
+</html>
